@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  # ── 1단계: 인덱싱 (최초 1회 또는 스케줄 실행) ──────────────────────────
+  indexer:
+    build: .
+    command: python pipeline.py --mode incremental
+    env_file: .env
+    volumes:
+      - chroma_data:/app/chroma_db
+      - ./credentials:/app/credentials:ro
+    profiles:
+      - indexer   # docker compose --profile indexer up
+
+  # ── 2단계: 챗봇 UI ──────────────────────────────────────────────────────
+  chatbot:
+    build: .
+    command: streamlit run ui/app.py --server.port 8501 --server.address 0.0.0.0
+    env_file: .env
+    ports:
+      - "8501:8501"
+    volumes:
+      - chroma_data:/app/chroma_db
+      - ./credentials:/app/credentials:ro
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
